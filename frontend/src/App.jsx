@@ -9,6 +9,7 @@ import CadastroAluno from './screens/CadastroAluno/CadastroAluno';
 import AlunoMain from './screens/AlunoMain/AlunoMain';
 import Atividade from './screens/Atividade/Atividade';
 import AtividadeFinalizada from './screens/AtividadeFinalizada/AtividadeFinalizada';
+import Registro from './screens/Registro/Registro';
 import './App.css';
 import './styles.css';
 import "@fontsource/fredoka-one";
@@ -29,6 +30,8 @@ const App = () => {
           <Route path="/aluno/main" element={<AlunoMain />} />
           <Route path="/aluno/atividade/:id" element={<Atividade />} />
           <Route path="/aluno/finalizada" element={<AtividadeFinalizada />} />
+          <Route path="/registro" element={<Registro />} />
+
         </Routes>
       </div>
     </Router>

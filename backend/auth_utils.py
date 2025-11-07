@@ -1,7 +1,7 @@
 from passlib.context import CryptContext
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-BLIMITE_TAMANHO_SENHA = 72
+pwd_context = CryptContext(schemes=["bcrypt"])
+BLIMITE_TAMANHO_SENHA = 72 #bcrypt tem um limite de 72 bytes, ou seja, 72 caractere
 
 def gerar_hash(senha: str) -> str:
     senha_truncada = senha[:BLIMITE_TAMANHO_SENHA]

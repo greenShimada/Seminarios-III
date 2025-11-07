@@ -33,13 +33,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Desativa checagem de chaves estrangeiras, apaga e recria tudo
+# desativa a checagem de fk para que tudo pode ser apagado sem dar erro
 with engine.begin() as conn:
     conn.execute(text("SET FOREIGN_KEY_CHECKS=0;"))
     Base.metadata.drop_all(bind=conn)
     conn.execute(text("SET FOREIGN_KEY_CHECKS=1;"))
-
-Base.metadata.create_all(bind=engine)
 
 Base.metadata.create_all(bind=engine)
 
@@ -56,6 +54,8 @@ def get_db():
 def get_usuario_logado(token: HTTPAuthorizationCredentials = Depends(bearer_scheme), db: Session = Depends(get_db)):
     from auth import SECRET_KEY, ALGORITHM
     credentials_exception = HTTPException(status_code=401, detail="Token inválido")
+    invalid_user_exception = HTTPException(status_code=401, detail="O usuario logado nao existe mais") # nem sei se e possivel
+
     try:
         payload = jwt.decode(token.credentials, SECRET_KEY, algorithms=[ALGORITHM])
         nome = payload.get("sub")
@@ -63,15 +63,15 @@ def get_usuario_logado(token: HTTPAuthorizationCredentials = Depends(bearer_sche
             raise credentials_exception
     except JWTError:
         raise credentials_exception
-    usuario = db.query(Usuario).filter(Usuario.nome == nome).first()
+    
+    usuario = db.query(Usuario).filter(Usuario.nome == nome).first() # cada usuario tem q ser unico
     if usuario is None:
-        raise credentials_exception
+        raise invalid_user_exception
     return usuario
 
 # endregion
 
 # region Atividades
-
 @app.post("/atividades/", summary="Cria uma atividade", tags=["Atividades"])
 def criar_atividade(atividade: AtividadeCreate, db: Session = Depends(get_db)):
     if atividade.resposta_correta < 0 or atividade.resposta_correta >= len(atividade.opcoes):
@@ -115,43 +115,35 @@ def listar_listas(db: Session = Depends(get_db)):
 def criar_lista(
     lista: ListaAtividadeCreate,
     db: Session = Depends(get_db),
-    usuario = Depends(get_usuario_logado) 
-    ):
+    usuario = Depends(get_usuario_logado)
+):
 
     lista_existente = db.query(ListaAtividades).filter(
         func.lower(ListaAtividades.nome) == lista.nome.lower()
     ).first()
 
-    if lista_existente:
-        for atividade_data in lista.atividades or []:
-            nova_atividade = Atividade(
-                frase=atividade_data.frase,
-                pergunta=atividade_data.pergunta,
-                opcoes=atividade_data.opcoes,
-                resposta_correta=atividade_data.resposta_correta
-            )
-            db.add(nova_atividade)
-            lista_existente.atividades.append(nova_atividade)
+    def buscar_atividades(ids: List[int]):
+        atividades = db.query(Atividade).filter(Atividade.id.in_(ids)).all()
+        if len(atividades) != len(ids):
+            raise HTTPException(status_code=404, detail="Uma ou mais atividades não encontradas.")
+        return atividades
 
+    if lista_existente:
+        atividades = buscar_atividades(lista.atividades or [])
+        lista_existente.atividades.extend(atividades)
         db.commit()
         db.refresh(lista_existente)
         return lista_existente
 
+    # Cria nova lista
     nova_lista = ListaAtividades(
         nome=lista.nome,
-        id_criador=usuario.id  
+        id_criador=usuario.id
     )
     db.add(nova_lista)
 
-    for atividade_data in lista.atividades or []:
-        nova_atividade = Atividade(
-            frase=atividade_data.frase,
-            pergunta=atividade_data.pergunta,
-            opcoes=atividade_data.opcoes,
-            resposta_correta=atividade_data.resposta_correta
-        )
-        db.add(nova_atividade)
-        nova_lista.atividades.append(nova_atividade)
+    atividades = buscar_atividades(lista.atividades or [])
+    nova_lista.atividades.extend(atividades)
 
     db.commit()
     db.refresh(nova_lista)

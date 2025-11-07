@@ -18,15 +18,18 @@ const Login = ({ setToken }) => {
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
+    
     e.preventDefault();
     setError('');
 
     try {
       const response = await api.post('/login', { nome: nome, senha });
-      const { token } = response.data;
+      const { access_token } = response.data;
 
-      setToken(token);
-      localStorage.setItem('token', token);
+      setToken(access_token);
+      localStorage.setItem('token', access_token);
+
+    
       navigate("/dashboard");
     } catch (err) {
       console.error(err);
@@ -59,7 +62,9 @@ const Login = ({ setToken }) => {
       </div>
 
       <BotaoVerde onClick={handleLogin}>Login</BotaoVerde>
-      <BotaoBege onClick={() => navigate('/')}className="botaoRetorna">Retornar</BotaoBege>
+      <BotaoVerde style={{ marginLeft: '20px' }}  onClick={() => navigate('/registro')}>Registrar</BotaoVerde> 
+      <BotaoBege onClick={() => navigate('/')} className="botaoRetorna">Retornar</BotaoBege>
+
     </div>
   );
 };

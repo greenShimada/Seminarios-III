@@ -1,3 +1,6 @@
+# Usando pydantic para fazer a conexao enrte o frontend e o backend.
+# Dessa forma caso um dado chegue com o tipo errado ja recebo o erro de unprocessable entity, sem precisar tratar
+
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional
 from datetime import datetime
@@ -9,6 +12,7 @@ class AtividadeBase(BaseModel):
     opcoes: List[str]
     resposta_correta: int
 
+# para criar eu nao preciso do ID
 class AtividadeCreate(AtividadeBase):
     pass
 

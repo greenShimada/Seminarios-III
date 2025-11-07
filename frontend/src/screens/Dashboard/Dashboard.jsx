@@ -14,31 +14,26 @@ const Dashboard = () => {
   const [alunos, setAlunos] = useState([]);
   const [usuario, setUsuario] = useState({ nome: '' });
 
-  const token = localStorage.getItem('access_token'); // assumindo que você armazena o JWT aqui
-
+  const token = localStorage.getItem('token'); 
+  
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`
   };
 
   useEffect(() => {
-    // Busca informações do usuário logado
     fetch('http://localhost:8000/perfil/', { headers })
       .then(res => res.json())
       .then(data => setUsuario(data))
       .catch(err => console.error(err));
 
-    // Busca todas as listas
     fetch('http://localhost:8000/listas/', { headers })
       .then(res => res.json())
       .then(data => setListas(data))
       .catch(err => console.error(err));
-
-    // Busca apenas alunos associados ao usuário logado
     fetch('http://localhost:8000/alunos/', { headers })
       .then(res => res.json())
       .then(data => {
-        // Filtra apenas alunos que pertencem ao usuário logado
         const meusAlunos = data.filter(aluno => aluno.usuarios?.some(u => u.id === usuario.id));
         setAlunos(meusAlunos);
       })

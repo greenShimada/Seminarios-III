@@ -3,11 +3,9 @@ from sqlalchemy.orm import relationship
 from .database import Base
 from datetime import datetime
 
-# ----------------------------
-# Tabelas de associação
-# ----------------------------
 
-# Atividade ↔ Lista (muitos-para-muitos)
+
+# tabelas do muitos para muitos
 atividade_lista_associacao = Table(
     "atividade_lista_associacao",
     Base.metadata,
@@ -15,7 +13,6 @@ atividade_lista_associacao = Table(
     Column("lista_id", Integer, ForeignKey("lista_atividades.id")),
 )
 
-# Aluno ↔ Lista (muitos-para-muitos)
 aluno_lista_associacao = Table(
     "aluno_lista_associacao",
     Base.metadata,
@@ -23,7 +20,6 @@ aluno_lista_associacao = Table(
     Column("lista_id", Integer, ForeignKey("lista_atividades.id"), primary_key=True)
 )
 
-# Usuário ↔ Aluno (muitos-para-muitos)
 usuario_aluno_associacao = Table(
     "usuario_aluno_associacao",
     Base.metadata,
@@ -31,10 +27,7 @@ usuario_aluno_associacao = Table(
     Column("aluno_id", Integer, ForeignKey("alunos.id"), primary_key=True)
 )
 
-# ----------------------------
-# Modelos
-# ----------------------------
-
+# tabelas
 class Atividade(Base):
     __tablename__ = "atividades"
 
