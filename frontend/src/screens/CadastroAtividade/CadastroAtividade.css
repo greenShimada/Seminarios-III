@@ -1,0 +1,80 @@
+.cadastro-container {
+  display: flex;
+  gap: 2rem;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+}
+
+/* Box bege fixa */
+.box-bege {
+  flex: 1;
+  min-width: 250px;
+  background-color: #FFF8E7; /* bege claro */
+  padding: 1rem;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* mantém botão sempre na base */
+  height: 400px; /* tamanho fixo */
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* Área da lista com scroll se necessário */
+.lista-box {
+  flex: 1;
+  overflow-y: auto;
+  margin-bottom: 1rem;
+}
+
+/* Botão na base do box */
+.botao-base {
+  align-self: center; /* centraliza horizontalmente */
+  margin-top: auto;
+}
+
+/* Descrição */
+.descricao-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Textarea estilizado */
+.descricao-col textarea {
+  flex: 1;
+  padding: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  resize: none;
+  font-family: 'Fredoka', sans-serif;
+}
+
+/* Opções como botões estilizados com radio */
+.opcoes label {
+  display: block;
+  position: relative;
+  padding-left: 30px;
+  margin-bottom: 0.75rem;
+  cursor: pointer;
+  font-family: 'Fredoka', sans-serif;
+  user-select: none;
+}
+
+.opcoes input[type="radio"] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+/* Estilo de radio custom */
+.opcoes input[type="radio"]:checked + span {
+  font-weight: bold;
+  color: #6BAD4F; /* verde */
+}
+
+.opcoes span {
+  position: relative;
+}
