@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException
-from sqlalchemy.orm import Session
+# IMPORTANTE: selectinload para carregamento Eagerly (evitar dados ausentes)
+from sqlalchemy.orm import Session, selectinload 
 from sqlalchemy import func, text
 from fastapi.middleware.cors import CORSMiddleware
 from database.database import SessionLocal, engine, Base
@@ -7,11 +8,12 @@ from database.models import Atividade, ListaAtividades, Usuario, Aluno, Resultad
 from database.schemas import *
 from pydantic import BaseModel
 from typing import List
-from fastapi.security import  HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi import Depends
 from auth_utils import *
 from auth import *
 import os 
+from jose import jwt, JWTError 
 
 app = FastAPI(
     title="API atividades APAE Seminarios III",
@@ -34,10 +36,10 @@ app.add_middleware(
 )
 
 # desativa a checagem de fk para que tudo pode ser apagado sem dar erro
-with engine.begin() as conn:
-    conn.execute(text("SET FOREIGN_KEY_CHECKS=0;"))
-    Base.metadata.drop_all(bind=conn)
-    conn.execute(text("SET FOREIGN_KEY_CHECKS=1;"))
+# with engine.begin() as conn:
+#     conn.execute(text("SET FOREIGN_KEY_CHECKS=0;"))
+#     Base.metadata.drop_all(bind=conn)
+#     conn.execute(text("SET FOREIGN_KEY_CHECKS=1;"))
 
 Base.metadata.create_all(bind=engine)
 
@@ -53,8 +55,8 @@ def get_db():
 
 def get_usuario_logado(token: HTTPAuthorizationCredentials = Depends(bearer_scheme), db: Session = Depends(get_db)):
     from auth import SECRET_KEY, ALGORITHM
-    credentials_exception = HTTPException(status_code=401, detail="Token inválido")
-    invalid_user_exception = HTTPException(status_code=401, detail="O usuario logado nao existe mais") # nem sei se e possivel
+    credentials_exception = HTTPException(status_code=401, detail="Token de usuário inválido")
+    invalid_user_exception = HTTPException(status_code=401, detail="O usuario logado nao existe mais")
 
     try:
         payload = jwt.decode(token.credentials, SECRET_KEY, algorithms=[ALGORITHM])
@@ -68,6 +70,30 @@ def get_usuario_logado(token: HTTPAuthorizationCredentials = Depends(bearer_sche
     if usuario is None:
         raise invalid_user_exception
     return usuario
+
+def get_aluno_logado(token: HTTPAuthorizationCredentials = Depends(bearer_scheme), db: Session = Depends(get_db)):
+    from auth import SECRET_KEY, ALGORITHM
+    credentials_exception = HTTPException(status_code=401, detail="Token de aluno inválido")
+    invalid_aluno_exception = HTTPException(status_code=401, detail="O aluno logado nao existe mais")
+
+    try:
+        payload = jwt.decode(token.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        id_str = payload.get("sub") # Esperamos o ID do aluno aqui
+        if id_str is None:
+            raise credentials_exception
+        
+        # Converte o ID (string no token) para inteiro
+        aluno_id = int(id_str)
+    except (JWTError, ValueError):
+        raise credentials_exception
+    
+    # Busca o aluno pelo ID
+    aluno = db.query(Aluno).filter(Aluno.id == aluno_id).first()
+    
+    if aluno is None:
+        raise invalid_aluno_exception
+            
+    return aluno
 
 # endregion
 
@@ -106,12 +132,12 @@ def deletar_atividade(atividade_id: int, db: Session = Depends(get_db)):
 
 
 # region Listas
-@app.get("/listas/", response_model=List[ListaAtividadeRead], summary="Lista todas as listas", tags=["Listas"])
+@app.get("/listas/", response_model=List[ListaAtividadeRead], summary="Lista todas as listas, ate de outros professores", tags=["Listas"])
 def listar_listas(db: Session = Depends(get_db)):
     return db.query(ListaAtividades).all()
 
 
-@app.post("/listas/", response_model=ListaAtividadeCreate, summary="Cria uma nova lista", tags=["Listas"])
+@app.post("/listas/", response_model=ListaAtividadeRead, summary="Cria uma nova lista", tags=["Listas"])
 def criar_lista(
     lista: ListaAtividadeCreate,
     db: Session = Depends(get_db),
@@ -130,7 +156,9 @@ def criar_lista(
 
     if lista_existente:
         atividades = buscar_atividades(lista.atividades or [])
-        lista_existente.atividades.extend(atividades)
+        # Evita duplicatas adicionando atividades que ainda não estão na lista
+        atividades_a_adicionar = [a for a in atividades if a not in lista_existente.atividades]
+        lista_existente.atividades.extend(atividades_a_adicionar)
         db.commit()
         db.refresh(lista_existente)
         return lista_existente
@@ -164,6 +192,9 @@ def deletar_lista(lista_id: int, db: Session = Depends(get_db)):
 # region ListaAtividade
 class AtividadeIdRequest(BaseModel): #overkill mas padrao kk
     atividade_id: int
+    
+class ListaIdRequest(BaseModel): 
+    lista_id: int
 
 @app.post("/listas/{lista_id}/atividades", summary="Adiciona uma atividade a uma lista", tags=["AtividadeLista"])
 def adicionar_atividade_na_lista(lista_id: int, atividade_req: AtividadeIdRequest, db: Session = Depends(get_db)):
@@ -214,12 +245,45 @@ def criar_usuario(usuario: UsuarioCreate, db: Session = Depends(get_db)):
     db.refresh(novo_usuario)
     return {"id": novo_usuario.id, "nome": novo_usuario.nome}
 
+@app.post("/usuarios/me/adicionar_aluno/{aluno_id}", summary="Coloca um aluno sob responsabilidade do usuario logado", tags=["Usuario"])
+def adiciona_meu_aluno(aluno_id: int, usuario: Usuario = Depends(get_usuario_logado), db: Session = Depends(get_db)):
+    aluno_db = db.query(Aluno).filter(Aluno.id == aluno_id).first()
+    if not aluno_db:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+    usuario_db = db.query(Usuario).filter(Usuario.id == usuario.id).first()
+    if not usuario_db:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    if aluno_db in usuario_db.alunos:
+        return {"detail": "Essa pessoa ja era seu aluno"}
+    
+    usuario_db.alunos.append(aluno_db)
+    
+    db.commit()
+    db.refresh(usuario_db)
+
+    return {"detail": "Aluno adicionado ao usuário com sucesso"}
+
+@app.delete("/usuarios/me/alunos/{aluno_id}", summary="Retira um aluno da responsabilidade do usuário logado", tags=["Usuario"])
+def deleta_meu_aluno(aluno_id: int, usuario: Usuario = Depends(get_usuario_logado), db: Session = Depends(get_db)):
+    aluno_db = db.query(Aluno).filter(Aluno.id == aluno_id).first()
+    if not aluno_db:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+    
+    if aluno_db not in usuario.alunos:
+        raise HTTPException(status_code=404, detail="Aluno não está sob responsabilidade deste usuário")
+    
+    usuario.alunos.remove(aluno_db)
+    db.commit()
+    db.refresh(usuario)
+    
+    return {"detail": f"Aluno {aluno_id} retirado da responsabilidade do usuário."}
+
 
 class LoginRequest(BaseModel):
     nome: str
     senha: str
 
-@app.post("/login/", summary="Faz login e retorna o token de acesso", tags=["Usuario"])
+@app.post("/login/", summary="Faz login (Professor/Usuário) e retorna o token de acesso", tags=["Usuario"])
 def login(dados: LoginRequest, db: Session = Depends(get_db)):
     usuario = db.query(Usuario).filter(Usuario.nome == dados.nome).first()
     if not usuario:
@@ -232,20 +296,17 @@ def login(dados: LoginRequest, db: Session = Depends(get_db)):
     return {"access_token": token, "token_type": "bearer"}
 
 
-
-@app.get("/perfil/", summary="Retorna usuario logado", tags=["Usuario"])
+@app.get("/perfil/", response_model=UsuarioRead, summary="Retorna professor logado", tags=["Usuario"]) 
 def perfil(usuario: Usuario = Depends(get_usuario_logado)):
-    return {"id": usuario.id, "nome": usuario.nome}
+    return usuario
 
 
-
-@app.get("/usuarios/", summary="Retorna todos os usuários", tags=["Usuario"])
+@app.get("/usuarios/", response_model=List[UsuarioRead], summary="Lista todos os professores", tags=["Usuario"])
 def listar_usuarios(db: Session = Depends(get_db)):
-    usuarios = db.query(Usuario).all()
-    resultado = [{"id": u.id, "nome": u.nome} for u in usuarios]
-    return resultado
+    return db.query(Usuario).options(selectinload(Usuario.alunos)).all()
 
-@app.delete("/usuarios/{usuario_id}", summary="Deleta um usuário pelo ID", tags=["Usuario"])
+
+@app.delete("/usuarios/{usuario_id}", summary="Deleta um professor pelo ID", tags=["Usuario"])
 def deletar_usuario(usuario_id: int, db: Session = Depends(get_db)):
     usuario = db.query(Usuario).filter(Usuario.id == usuario_id).first()
     if not usuario:
@@ -253,28 +314,47 @@ def deletar_usuario(usuario_id: int, db: Session = Depends(get_db)):
 
     db.delete(usuario)
     db.commit()
-    return {"message": f"Usuário {usuario.email} deletado com sucesso"}
-
+    return {"message": f"Professor {usuario.nome} deletado com sucesso"}
 # endregion
 
 # region Aluno
+class AlunoLoginRequest(BaseModel):
+    id_aluno: int #rontend envia apenas o ID 
+
+@app.post("/aluno/login/", summary="Faz login do aluno usando so o id e retorna o token", tags=["Aluno"])
+def aluno_login(dados: AlunoLoginRequest, db: Session = Depends(get_db)):
+    aluno = db.query(Aluno).filter(Aluno.id == dados.id_aluno).first()
+    
+    if not aluno:
+        raise HTTPException(status_code=401, detail="Aluno não encontrado.")
+
+    token = criar_token({"sub": str(aluno.id)})
+    return {"access_token": token, "token_type": "bearer"}
+
+@app.get("/aluno/perfil/", response_model=AlunoRead, summary="Retorna aluno logado e seus professores/listas", tags=["Aluno"]) 
+def aluno_perfil(aluno: Aluno = Depends(get_aluno_logado)):
+    return aluno
+
+@app.get("/aluno/me/listas/", response_model=List[ListaAtividadeRead], summary="Lista as listas de atividades que o aluno logado tem acesso", tags=["Aluno"])
+def listar_listas_do_aluno(aluno: Aluno = Depends(get_aluno_logado)):
+    return aluno.listas
+
+
 @app.post("/alunos/", response_model=AlunoRead, summary="Cria um novo aluno", tags=["Alunos"])
 def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db)):
-    # Cria o aluno
+    
     novo_aluno = Aluno(
         nome=aluno.nome,
         idade=aluno.idade,
         observacoes=aluno.observacoes
     )
 
-    # Associa múltiplos usuários
-    if aluno.id_usuarios:
-        usuarios = db.query(Usuario).filter(Usuario.id.in_(aluno.id_usuarios)).all()
+    if aluno.usuarios: 
+        usuarios = db.query(Usuario).filter(Usuario.id.in_(aluno.usuarios)).all()
         if not usuarios:
             raise HTTPException(status_code=404, detail="Usuários não encontrados")
         novo_aluno.usuarios.extend(usuarios)
 
-    # Associa listas caso existam
     if aluno.listas:
         listas = db.query(ListaAtividades).filter(ListaAtividades.id.in_(aluno.listas)).all()
         novo_aluno.listas.extend(listas)
@@ -284,14 +364,52 @@ def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db)):
     db.refresh(novo_aluno)
     return novo_aluno
 
+@app.post("/alunos/{aluno_id}/listas", summary="Adiciona uma lista de atividades a um aluno", tags=["Alunos"])
+def adicionar_lista_ao_aluno(aluno_id: int, lista_req: ListaIdRequest, db: Session = Depends(get_db), usuario = Depends(get_usuario_logado)):
+    aluno = db.query(Aluno).filter(Aluno.id == aluno_id).first()
+    if not aluno:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+
+    lista = db.query(ListaAtividades).filter(ListaAtividades.id == lista_req.lista_id).first()
+    if not lista:
+        raise HTTPException(status_code=404, detail="Lista de Atividades não encontrada")
+
+    if lista in aluno.listas:
+        return {"message": f"Lista {lista.nome} já está associada ao aluno {aluno.nome}"}
+    
+    aluno.listas.append(lista)
+    db.commit()
+    db.refresh(aluno)
+    
+    return {"message": f"Lista {lista.nome} adicionada ao aluno {aluno.nome} com sucesso!"}
 
 
-@app.get("/alunos/", response_model=List[AlunoRead], summary="Lista todos os alunos", tags=["Alunos"])
+@app.delete("/alunos/{aluno_id}/listas/{lista_id}", summary="Remove uma lista de atividades de um aluno", tags=["Alunos"])
+def remover_lista_do_aluno(aluno_id: int, lista_id: int, db: Session = Depends(get_db), usuario = Depends(get_usuario_logado)):
+    aluno = db.query(Aluno).filter(Aluno.id == aluno_id).first()
+    if not aluno:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+
+    lista = db.query(ListaAtividades).filter(ListaAtividades.id == lista_id).first()
+    if not lista:
+        raise HTTPException(status_code=404, detail="Lista de Atividades não encontrada")
+
+    if lista not in aluno.listas:
+        raise HTTPException(status_code=404, detail="Lista não está associada a este aluno.")
+    
+    aluno.listas.remove(lista)
+    db.commit()
+    db.refresh(aluno)
+    
+    return {"message": f"Lista {lista.nome} removida do aluno {aluno.nome} com sucesso."}
+
+
+@app.get("/alunos/", response_model=List[AlunoRead], summary="Lista todos os alunos (inclui professores)", tags=["Alunos"])
 def listar_alunos(db: Session = Depends(get_db)):
-    return db.query(Aluno).all()
+    return db.query(Aluno).options(selectinload(Aluno.usuarios)).all()
 
 
-@app.get("/alunos/{aluno_id}", response_model=AlunoRead, summary="Busca um aluno pelo ID", tags=["Alunos"])
+@app.get("/alunos/{aluno_id}", response_model=AlunoRead, summary="Busca um aluno pelo ID (inclui professores)", tags=["Alunos"])
 def buscar_aluno(aluno_id: int, db: Session = Depends(get_db)):
     aluno = db.query(Aluno).filter(Aluno.id == aluno_id).first()
     if not aluno:
@@ -318,16 +436,31 @@ def registrar_resultado(resultado: ResultadoCreate, db: Session = Depends(get_db
     if not atividade or not aluno:
         raise HTTPException(status_code=404, detail="Atividade ou aluno não encontrado")
 
-    novo_resultado = Resultado(**resultado.dict())
+    novo_resultado = Resultado(**resultado.model_dump()) 
     db.add(novo_resultado)
     db.commit()
     db.refresh(novo_resultado)
     return novo_resultado
 
 
-@app.get("/resultados/{aluno_id}", response_model=List[ResultadoRead], summary="Lista os resultados de um aluno", tags=["Resultados"])
+@app.get("/resultados/{aluno_id}", response_model=List[ResultadoRead], summary="Lista os resultados/atividades concluídas de um aluno", tags=["Resultados"])
 def listar_resultados(aluno_id: int, db: Session = Depends(get_db)):
     return db.query(Resultado).filter(Resultado.aluno_id == aluno_id).all()
+
+
+@app.delete("/alunos/{aluno_id}/resultados", summary="Deleta todos os resultados de um aluno (reseta o progresso)", tags=["Resultados"])
+def deletar_resultados_aluno(aluno_id: int, db: Session = Depends(get_db)):
+    aluno = db.query(Aluno).filter(Aluno.id == aluno_id).first()
+    if not aluno:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+    
+    resultados_a_deletar = db.query(Resultado).filter(Resultado.aluno_id == aluno_id).all()
+    
+    for resultado in resultados_a_deletar:
+        db.delete(resultado)
+    
+    db.commit()
+    return {"message": f"Todos os resultados (progresso) do aluno {aluno_id} foram resetados com sucesso."}
 
 
 @app.get("/atividades/{atividade_id}/estatisticas", summary="Mostra estatísticas de acertos por atividade", tags=["Resultados"])
