@@ -1,6 +1,6 @@
 # Usando pydantic para fazer a conexao enrte o frontend e o backend.
 # Dessa forma caso um dado chegue com o tipo errado ja recebo o erro de unprocessable entity, sem precisar tratar
-from __future__ import annotations
+from __future__ import annotations # Import obrigatório para referências futuras como List["AlunoRead"]
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
@@ -29,13 +29,13 @@ class ListaAtividadeBase(BaseModel):
     nome: str
 
 class ListaAtividadeCreate(ListaAtividadeBase):
-    id_criador: int
+    id_criador: int 
     atividades: Optional[List[int]] = []
 
 class ListaAtividadeRead(ListaAtividadeBase):
     id: int
     id_criador: int
-    atividades: Optional[List[AtividadeRead]] = []
+    atividades: Optional[List[AtividadeRead]] = [] 
     class Config:
         orm_mode = True
 
@@ -47,16 +47,19 @@ class ProfessorBase(BaseModel):
 
 class ProfessorCreate(ProfessorBase):
     senha: str
-    alunos: Optional[List[int]] = []
+    alunos: Optional[List[int]] = [] 
 
 class ProfessorRef(ProfessorBase):
+ 
     id: int
     class Config:
         orm_mode = True
 
+
 class ProfessorRead(ProfessorBase):
     id: int
-    alunos: Optional[List["AlunoRef"]] = []
+
+    alunos: Optional[List["AlunoRef"]] = [] 
 
     class Config:
         orm_mode = True
@@ -74,19 +77,23 @@ class AlunoBase(BaseModel):
 
 class AlunoCreate(AlunoBase):
     listas: Optional[List[int]] = []
-    professores: Optional[List[int]] = []
+
+    professores: Optional[List[int]] = [] 
 
 class AlunoRef(AlunoBase):
+
     id: int
-    listas: Optional[List["ListaAtividadeRead"]] = []
+
+    listas: Optional[List[ListaAtividadeRead]] = [] 
     class Config:
         orm_mode = True
 
 
 class AlunoRead(AlunoBase):
     id: int
-    listas: Optional[List["ListaAtividadeRead"]] = []
-    professores: Optional[List["ProfessorRef"]] = []
+
+    listas: Optional[List[ListaAtividadeRead]] = [] 
+    professores: Optional[List[ProfessorRef]] = [] 
 
     class Config:
         orm_mode = True
@@ -111,8 +118,7 @@ class ResultadoCreate(ResultadoBase):
 class ResultadoRead(ResultadoBase):
     id: int
     data: datetime
-    # Use AlunoRef para evitar a recursão infinita se Resultado for lido
-    aluno: Optional["AlunoRef"] = None 
+    aluno: Optional[AlunoRef] = None 
     atividade: Optional[AtividadeRead] = None
 
     class Config:
@@ -120,5 +126,6 @@ class ResultadoRead(ResultadoBase):
 # endregion
 
 ProfessorRead.model_rebuild()
+AlunoRef.model_rebuild() 
 AlunoRead.model_rebuild()
 ResultadoRead.model_rebuild()

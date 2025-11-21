@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from database.models import Atividade
-from database.schemas import AtividadeCreate, AtividadeRead
+from database.schemas import AtividadeCreate, AtividadeRead, ListaAtividadeBase, ListaAtividadeCreate, ListaAtividadeRead
 from dependencies import get_db
 
 router = APIRouter(
@@ -63,3 +63,29 @@ def deletar_atividade(atividade_id: int, db: Session = Depends(get_db)):
     db.delete(atividade)
     db.commit()
     return {"message": "Atividade deletada com sucesso"}
+
+@router.put("/{lista_id}", response_model=ListaAtividadeRead, summary="Atualiza as atividades de uma lista (Drag/Drop)")
+def atualizar_atividades_lista(
+    lista_id: int, 
+    lista_update: ListaAtividadeCreate, 
+    db: Session = Depends(get_db)
+):
+    lista_db = db.query(ListaAtividades).filter(ListaAtividades.id == lista_id).first()
+    
+    if not lista_db:
+        raise HTTPException(status_code=404, detail="Lista de atividades não encontrada")
+    
+    lista_db.nome = lista_update.nome
+    
+    atividade_ids = lista_update.atividades
+    atividades = db.query(Atividade).filter(Atividade.id.in_(atividade_ids)).all()
+    
+    if len(atividades) != len(atividade_ids):
+        raise HTTPException(status_code=400, detail="Um ou mais IDs de atividade são inválidos.")
+    
+    lista_db.atividades = atividades
+    
+    db.commit()
+    db.refresh(lista_db)
+    
+    return lista_db

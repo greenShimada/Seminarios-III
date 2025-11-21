@@ -28,20 +28,17 @@ def criar_lista(
     professor = Depends(get_professor_logado)
 ):
     
-    # Lógica para buscar atividades
     def buscar_atividades(ids: List[int]):
         atividades = db.query(Atividade).filter(Atividade.id.in_(ids)).all()
         if len(atividades) != len(ids):
             raise HTTPException(status_code=404, detail="Uma ou mais atividades não encontradas.")
         return atividades
 
-    # 1. Tenta encontrar lista existente (sem case sensitive)
     lista_existente = db.query(ListaAtividades).filter(
         func.lower(ListaAtividades.nome) == lista.nome.lower()
     ).first()
 
     if lista_existente:
-        # Se existir, apenas anexa novas atividades
         atividades = buscar_atividades(lista.atividades or [])
         atividades_a_adicionar = [a for a in atividades if a not in lista_existente.atividades]
         lista_existente.atividades.extend(atividades_a_adicionar)
@@ -49,7 +46,6 @@ def criar_lista(
         db.refresh(lista_existente)
         return lista_existente
 
-    # 2. Cria nova lista
     nova_lista = ListaAtividades(
         nome=lista.nome,
         id_criador=professor.id
@@ -73,7 +69,6 @@ def deletar_lista(lista_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "Lista deletada com sucesso"}
 
-# --- Rotas de Associação ListaAtividade ---
 
 @router.post("/{lista_id}/atividades", summary="Adiciona uma atividade a uma lista")
 def adicionar_atividade_na_lista(lista_id: int, atividade_req: AtividadeIdRequest, db: Session = Depends(get_db)):
@@ -106,3 +101,10 @@ def remover_atividade_da_lista(lista_id: int, atividade_id: int, db: Session = D
     lista.atividades.remove(atividade)
     db.commit()
     return {"message": "Atividade removida da lista com sucesso"}
+
+@router.get("/{lista_id}", response_model=ListaAtividadeRead, summary="Busca uma lista pelo ID")
+def buscar_lista_por_id(lista_id: int, db: Session = Depends(get_db)):
+    lista = db.query(ListaAtividades).filter(ListaAtividades.id == lista_id).first()
+    if not lista:
+        raise HTTPException(status_code=404, detail="Lista não encontrada")
+    return lista
