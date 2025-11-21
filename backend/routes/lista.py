@@ -25,20 +25,21 @@ def listar_listas(db: Session = Depends(get_db)):
 def criar_lista(
     lista: ListaAtividadeCreate,
     db: Session = Depends(get_db),
-    professor = Depends(get_professor_logado)
-):
-    
-    def buscar_atividades(ids: List[int]):
-        atividades = db.query(Atividade).filter(Atividade.id.in_(ids)).all()
-        if len(atividades) != len(ids):
-            raise HTTPException(status_code=404, detail="Uma ou mais atividades não encontradas.")
-        return atividades
 
+    professor = Depends(get_professor_logado) 
+):
+   
     lista_existente = db.query(ListaAtividades).filter(
         func.lower(ListaAtividades.nome) == lista.nome.lower()
     ).first()
 
+    def buscar_atividades(ids: List[int]):
+        if not ids: return []
+        atividades = db.query(Atividade).filter(Atividade.id.in_(ids)).all()
+        return atividades
+
     if lista_existente:
+    
         atividades = buscar_atividades(lista.atividades or [])
         atividades_a_adicionar = [a for a in atividades if a not in lista_existente.atividades]
         lista_existente.atividades.extend(atividades_a_adicionar)
@@ -48,12 +49,13 @@ def criar_lista(
 
     nova_lista = ListaAtividades(
         nome=lista.nome,
-        id_criador=professor.id
+        id_criador=professor.id 
     )
     db.add(nova_lista)
-
-    atividades = buscar_atividades(lista.atividades or [])
-    nova_lista.atividades.extend(atividades)
+    
+    if lista.atividades:
+        atividades = buscar_atividades(lista.atividades)
+        nova_lista.atividades.extend(atividades)
 
     db.commit()
     db.refresh(nova_lista)

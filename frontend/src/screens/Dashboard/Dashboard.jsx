@@ -5,14 +5,13 @@ import '../Screen.css';
 import TituloGrande from '../../components/TituloGrande.jsx';
 import Subtitulo from '../../components/Subtitulo.jsx';
 import BotaoVerde from '../../components/BotaoVerde.jsx';
-import colors from "../../assets/colors.jsx";
 import "../Dashboard/Dashboard.css"
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const [listas, setListas] = useState([]);
   const [alunos, setAlunos] = useState([]);
-  const [usuario, setUsuario] = useState({ nome: '' });
+  const [usuario, setUsuario] = useState(null); 
 
   const token = localStorage.getItem('token'); 
   
@@ -22,28 +21,38 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    fetch('http://localhost:8000/perfil/', { headers })
+    fetch('http://localhost:8000/professores/perfil/', { headers })
       .then(res => res.json())
       .then(data => setUsuario(data))
       .catch(err => console.error(err));
+  }, []); 
+
+
+  useEffect(() => {
+
+    if (!usuario || !usuario.id) return;
+
 
     fetch('http://localhost:8000/listas/', { headers })
       .then(res => res.json())
       .then(data => setListas(data))
       .catch(err => console.error(err));
+
     fetch('http://localhost:8000/alunos/', { headers })
       .then(res => res.json())
       .then(data => {
-        const meusAlunos = data.filter(aluno => aluno.usuarios?.some(u => u.id === usuario.id));
+        const meusAlunos = data.filter(aluno => 
+            aluno.professores?.some(u => u.id === usuario.id)
+        );
         setAlunos(meusAlunos);
       })
       .catch(err => console.error(err));
-  }, [usuario.id]);
 
+  }, [usuario?.id]); 
   return (
     <div className='screen'>
       <TituloGrande>DASHBOARD</TituloGrande>
-      <Subtitulo>Olá, {usuario.nome}!</Subtitulo>
+      <Subtitulo>Olá, {usuario ? usuario.nome : 'Carregando...'}!</Subtitulo>
 
       <div className="cards-container">
         <div className="card">

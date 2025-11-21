@@ -23,9 +23,7 @@ const AtividadeList = ({ onSelectAtividade, selectedId, refreshKey }) => {
     if (onSelectAtividade) onSelectAtividade(atividade);
   };
   
-  // NOVO: Função para iniciar o arraste
   const handleDragStart = (e, atividadeId) => {
-    // Define o ID da atividade como o dado que será transferido
     e.dataTransfer.setData("atividadeId", atividadeId);
   };
 
@@ -37,7 +35,7 @@ const AtividadeList = ({ onSelectAtividade, selectedId, refreshKey }) => {
           <li
             key={atividade.id}
             onClick={() => handleClick(atividade)}
-            // NOVO: Adiciona a funcionalidade de arrastar
+            
             draggable="true" 
             onDragStart={(e) => handleDragStart(e, atividade.id)}
             className={atividade.id === selectedId ? 'atividade-item selected' : 'atividade-item'}

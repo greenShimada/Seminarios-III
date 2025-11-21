@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 
-from database.models import Atividade
-from database.schemas import AtividadeCreate, AtividadeRead, ListaAtividadeBase, ListaAtividadeCreate, ListaAtividadeRead
+# IMPORTANTE: Adicionei 'Resultado' na importação abaixo
+from database.models import Atividade, Resultado 
+from database.schemas import AtividadeCreate, AtividadeRead
 from dependencies import get_db
 
 router = APIRouter(
@@ -34,15 +35,18 @@ def listar_atividades(db: Session = Depends(get_db)):
 
 
 @router.put("/{atividade_id}", response_model=AtividadeRead, summary="Atualiza uma atividade existente")
-def atualizar_atividade(atividade_id: int, atividade_update: AtividadeCreate, db: Session = Depends(get_db)):
-
+def atualizar_atividade(
+    atividade_id: int, 
+    atividade_update: AtividadeCreate, 
+    db: Session = Depends(get_db)
+):
     atividade_db = db.query(Atividade).filter(Atividade.id == atividade_id).first()
     
     if not atividade_db:
         raise HTTPException(status_code=404, detail="Atividade não encontrada")
 
     if atividade_update.resposta_correta < 0 or atividade_update.resposta_correta >= len(atividade_update.opcoes):
-        raise HTTPException(status_code=400, detail="sai da aba de network")
+        raise HTTPException(status_code=400, detail="O índice da resposta correta está fora do limite das opções fornecidas.")
 
     atividade_db.frase = atividade_update.frase
     atividade_db.pergunta = atividade_update.pergunta
@@ -60,32 +64,9 @@ def deletar_atividade(atividade_id: int, db: Session = Depends(get_db)):
     atividade = db.query(Atividade).filter(Atividade.id == atividade_id).first()
     if not atividade:
         raise HTTPException(status_code=404, detail="Atividade não encontrada")
+    
+    db.query(Resultado).filter(Resultado.atividade_id == atividade_id).delete()
+ 
     db.delete(atividade)
     db.commit()
     return {"message": "Atividade deletada com sucesso"}
-
-@router.put("/{lista_id}", response_model=ListaAtividadeRead, summary="Atualiza as atividades de uma lista (Drag/Drop)")
-def atualizar_atividades_lista(
-    lista_id: int, 
-    lista_update: ListaAtividadeCreate, 
-    db: Session = Depends(get_db)
-):
-    lista_db = db.query(ListaAtividades).filter(ListaAtividades.id == lista_id).first()
-    
-    if not lista_db:
-        raise HTTPException(status_code=404, detail="Lista de atividades não encontrada")
-    
-    lista_db.nome = lista_update.nome
-    
-    atividade_ids = lista_update.atividades
-    atividades = db.query(Atividade).filter(Atividade.id.in_(atividade_ids)).all()
-    
-    if len(atividades) != len(atividade_ids):
-        raise HTTPException(status_code=400, detail="Um ou mais IDs de atividade são inválidos.")
-    
-    lista_db.atividades = atividades
-    
-    db.commit()
-    db.refresh(lista_db)
-    
-    return lista_db

@@ -23,7 +23,7 @@ const Login = ({ setToken }) => {
     setError('');
 
     try {
-      const response = await api.post('/login', { nome: nome, senha });
+      const response = await api.post('/professores/login/', { nome: nome, senha: senha });
       const { access_token } = response.data;
 
       setToken(access_token);

@@ -1,29 +1,22 @@
-// screens/CadastroAluno/CadastroAluno.jsx
-
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AlunoList from '../../components/AlunoList'; 
 import ListaAtividadeList from '../../components/ListaAtividadeList'; 
 import TituloGrande from '../../components/TituloGrande.jsx';
 import BotaoVerde from '../../components/BotaoVerde.jsx';
+import ModalCriarAluno from '../../components/ModalCriarAluno.jsx'; 
 import api from '../../api.js'; 
-// Adicionando a importação do CSS de layout da tela anterior para que a tela não fique em branco.
-import '../CadastroAtividade/CadastroAtividade.css'; 
+import './CadastroAluno.css'; 
 
 const CadastroAluno = () => {
-    // Estado para o aluno selecionado (target do drop)
     const [alunoSelecionado, setAlunoSelecionado] = useState(null); 
-    // Estado para forçar a recarga dos alunos após o drop
     const [refreshAlunoKey, setRefreshAlunoKey] = useState(0); 
-    // Estado para forçar a recarga das listas (se você precisar criar listas nesta tela)
     const [refreshListaKey, setRefreshListaKey] = useState(0); 
-
-    // --- Lógica de Drag and Drop (Lista para Aluno) ---
+    const [isModalOpen, setIsModalOpen] = useState(false); 
 
     const handleDropLista = async (alunoId, listaId) => {
         if (!alunoSelecionado || alunoSelecionado.id !== alunoId) return;
 
-        // Verifica se a lista já está associada ao aluno
         const listasAtuais = alunoSelecionado.listas || [];
         const jaExiste = listasAtuais.some(l => l.id === listaId);
 
@@ -32,7 +25,6 @@ const CadastroAluno = () => {
             return;
         }
         
-        // Payload: { lista_id: int }
         const dadosParaEnvio = {
             lista_id: listaId,
         };
@@ -40,7 +32,6 @@ const CadastroAluno = () => {
         try {
             await api.post(`/alunos/${alunoId}/listas`, dadosParaEnvio);
             
-            // Recarrega os dados do aluno para atualizar o estado
             const response = await api.get(`/alunos/${alunoId}`);
             
             setAlunoSelecionado(response.data);
@@ -54,28 +45,24 @@ const CadastroAluno = () => {
         }
     };
     
-    // --- Lógica de Criação de Aluno ---
-    const handleCreateAluno = async () => {
-        const nomeAluno = prompt("Digite o nome do novo aluno:");
-        
-        if (!nomeAluno || nomeAluno.trim() === "") {
-            alert("O aluno precisa de um nome.");
-            return;
-        }
+    const handleOpenModal = () => {
+        setIsModalOpen(true);
+    };
 
+    const handleConfirmCreateAluno = async (dadosAluno) => {
         const dadosParaEnvio = {
-            nome: nomeAluno,
-            idade: null, 
-            observacoes: null,
+            nome: dadosAluno.nome,
+            idade: dadosAluno.idade, 
+            observacoes: dadosAluno.observacoes,
             listas: [],
-            // **IMPORTANTE**: Ajuste '1' para o ID real do professor logado, se necessário!
             usuarios: [1], 
         };
 
         try {
             await api.post('/alunos/', dadosParaEnvio);
-            alert(`Aluno "${nomeAluno}" criado com sucesso!`);
+            alert(`Aluno "${dadosAluno.nome}" criado com sucesso!`);
             setRefreshAlunoKey(prev => prev + 1); 
+            setIsModalOpen(false); 
             
         } catch (error) {
             console.error('Erro ao criar aluno:', error.response ? error.response.data : error.message);
@@ -83,14 +70,12 @@ const CadastroAluno = () => {
         }
     };
 
-
     return (
         <main style={{ padding: '2rem' }}>
             <TituloGrande>ALUNOS & LISTAS</TituloGrande>
         
             <div className="cadastro-container">
           
-                {/* COLUNA 1: Lista de Listas (Drag Source) */}
                 <div className="col box-bege">
                     <div className="lista-box">
                         <ListaAtividadeList 
@@ -100,7 +85,6 @@ const CadastroAluno = () => {
                     </div>
                 </div>
 
-                {/* COLUNA 2: Lista de Alunos e Detalhes (DROP TARGET) */}
                 <div className="col col-lista-detalhes-wrap">
                     <AlunoList 
                         refreshKey={refreshAlunoKey} 
@@ -109,11 +93,10 @@ const CadastroAluno = () => {
                         alunoSelecionado={alunoSelecionado}
                     />
                     
-                    {/* Botão para Criar Aluno */}
                     <div className="botoes-edicao" style={{ marginTop: '10px', flexShrink: 0 }}>
                         <BotaoVerde 
                             className="botao-base" 
-                            onClick={handleCreateAluno}
+                            onClick={handleOpenModal}
                             style={{ backgroundColor: '#007bff' }}
                         >
                             Cadastrar Novo Aluno
@@ -121,15 +104,14 @@ const CadastroAluno = () => {
                     </div>
                 </div>
                 
-                {/* COLUNA 3: Detalhes do Aluno */}
                 <div className="col box-bege descricao-col">
                     <h3 style={{ flexShrink: 0 }}>
                         {alunoSelecionado ? `Detalhes/Edição do Aluno: ${alunoSelecionado.nome}` : 'Detalhes do Aluno'}
                     </h3>
                     <p style={{marginTop: '20px'}}>
-                        **ID:** {alunoSelecionado?.id}<br/>
-                        **Idade:** {alunoSelecionado?.idade || 'N/A'}<br/>
-                        **Observações:** {alunoSelecionado?.observacoes || 'Nenhuma'}
+                        <strong>ID:</strong> {alunoSelecionado?.id}<br/>
+                        <strong>Idade:</strong> {alunoSelecionado?.idade || 'N/A'}<br/>
+                        <strong>Observações:</strong> {alunoSelecionado?.observacoes || 'Nenhuma'}
                     </p>
                     
                     <h4>Listas Associadas:</h4>
@@ -144,6 +126,13 @@ const CadastroAluno = () => {
                     )}
                 </div>
             </div>
+
+            {/* Componente do Modal */}
+            <ModalCriarAluno 
+                isOpen={isModalOpen} 
+                onClose={() => setIsModalOpen(false)} 
+                onConfirm={handleConfirmCreateAluno} 
+            />
 
             <div style={{ marginTop: '2rem' }}>
                 <Link to="/dashboard">

@@ -1,0 +1,90 @@
+
+.aluno-main-container {
+    padding: 2rem;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+
+.listas-header {
+    margin-top: 20px;
+    border-bottom: 2px solid #ccc;
+    padding-bottom: 10px;
+}
+
+.listas-ul {
+    list-style: none;
+    padding: 0;
+}
+
+.lista-item {
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: all 0.3s;
+    background-color: #e3f2fd; 
+    border: 1px solid #ccc;
+}
+
+.lista-item:hover {
+    background-color: #bbdefb; 
+}
+
+
+.lista-item.selected {
+    background-color: #ffcc80; 
+    border: 2px solid #ff9800; 
+}
+
+
+.lista-item.selected:hover {
+    background-color: #ffb74d; 
+}
+
+
+.lista-item p {
+    margin: 5px 0 0 0;
+    font-size: 0.9em;
+    color: #666;
+}
+
+.listas-vazias-message {
+    font-size: 1.2em;
+    color: #666;
+}
+
+.comecar-button {
+    margin-top: 3rem;
+    padding: 15px 30px;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.2em;
+    font-weight: bold;
+    transition: background-color 0.3s;
+}
+
+
+.comecar-button:not(:disabled) {
+    background-color: #4caf50; 
+    cursor: pointer;
+}
+
+
+.comecar-button:disabled {
+    background-color: #aaa; 
+    cursor: default;
+}
+
+.sair-button {
+    margin-top: 2rem;
+    padding: 10px 20px;
+    background-color: #ef5350;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-left: 20px;
+}

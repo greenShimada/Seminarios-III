@@ -1,4 +1,3 @@
-
 .cadastro-container {
     display: flex;
     gap: 20px; 
@@ -29,13 +28,11 @@
     height: 100%; 
 }
 
-
 .lista-box {
     flex-grow: 1;
     overflow-y: auto; 
     margin-bottom: 20px;
 }
-
 
 .descricao-col textarea, .descricao-col input[type="text"] {
     width: 95%;
@@ -47,7 +44,6 @@
     font-size: 14px;
     box-sizing: border-box;
 }
-
 
 .opcoes {
     padding-top: 10px;
@@ -65,11 +61,23 @@
     margin-bottom: 5px;
 }
 
-
+/* --- ALTERADO: Botões de Edição --- */
 .botoes-edicao {
     display: flex;
     gap: 10px;
-    margin-top: auto; 
+    margin-top: auto;
+    width: 100%;      /* Garante que o container ocupe a largura total */
+    flex-shrink: 0;   /* Impede que a área dos botões seja esmagada pelo scroll */
+}
+
+/* --- NOVO: Garante que os botões ocupem o mesmo tamanho --- */
+.botoes-edicao .botao-base,
+.botoes-edicao button {
+    flex: 1;          /* Faz cada botão crescer para ocupar espaço igual (50% / 50%) */
+    display: flex;    /* Ajuda a centralizar o texto dentro do botão */
+    justify-content: center;
+    align-items: center;
+    text-align: center;
 }
 
 .atividade-list {
@@ -77,6 +85,7 @@
     padding: 0;
     margin: 0;
 }
+
 .atividade-item {
     padding: 8px;
     border-radius: 6px;
@@ -86,9 +95,11 @@
     font-weight: 500;
     transition: background-color 0.2s, border 0.2s;
 }
+
 .atividade-item:hover {
     background-color: #e0d4b9;
 }
+
 .atividade-item.selected {
     border: 2px solid #6BAD4F; 
     background-color: #e4f9d8;
@@ -130,28 +141,21 @@
     cursor: pointer;
 }
 
-/* pages/CadastroAtividade/CadastroAtividade.css */
-
-/* ... (Estilos da .cadastro-container e .col mantidos) ... */
-
-/* Ajuste específico para a Coluna 3: retira o box-bege do pai */
 .col-lista-detalhes-wrap {
-    flex: 2; /* Faz a coluna da lista/detalhe ser um pouco mais larga, se necessário */
+    flex: 2; 
     min-width: 450px;
 }
 
-/* NOVO: Container geral dentro da Coluna 3 (ListaList.jsx) */
 .lista-list-container-geral {
     display: flex;
-    gap: 15px; /* Espaço entre a lista e os detalhes */
+    gap: 15px; 
     height: 100%;
 }
 
-/* Sub-Coluna 1: Lista de Listas */
 .lista-coluna-menor {
     flex: 1; 
     min-width: 150px;
-    background-color: #FFF8E7; /* Box bege */
+    background-color: #FFF8E7; 
     padding: 20px;
     border-radius: 12px;
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
@@ -159,11 +163,10 @@
     flex-direction: column;
 }
 
-/* Sub-Coluna 2: Detalhes da Lista (DROP TARGET) */
 .lista-detalhes-coluna {
     flex: 2; 
     min-width: 250px;
-    background-color: #FFF8E7; /* Box bege */
+    background-color: #FFF8E7; 
     padding: 20px;
     border-radius: 12px;
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
@@ -177,7 +180,6 @@
     margin-top: 10px;
 }
 
-/* Estilo para a caixa de texto de instrução */
 .placeholder-drop {
     padding: 20px;
     text-align: center;
@@ -188,7 +190,6 @@
     font-style: italic;
 }
 
-/* Estilo dos itens da lista de listas */
 .lista-item {
     padding: 8px;
     border-radius: 6px;
@@ -198,12 +199,123 @@
     font-weight: 500;
     transition: background-color 0.2s, border 0.2s;
 }
+
 .lista-item.selected {
     border: 2px solid #6BAD4F;
     background-color: #e4f9d8;
 }
+
 .lista-list {
     list-style: none;
     padding: 0;
     margin: 0;
+}
+
+/* Estilos do Modal */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background-color: white;
+    padding: 2rem;
+    border-radius: 12px;
+    width: 400px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    text-align: center;
+}
+
+.modal-content h3 {
+    margin-bottom: 1.5rem;
+    color: #333;
+}
+
+.modal-input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 1.5rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.modal-cancel-btn {
+    background-color: #ccc;
+    color: #333;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.modal-cancel-btn:hover {
+    background-color: #bbb;
+}
+
+.col-lista-detalhes-wrap .botoes-edicao {
+    width: 100%;
+    max-width: 100%; 
+    padding: 0;
+}
+
+.col-lista-detalhes-wrap .botoes-edicao .botao-base {
+    flex: unset;               
+    width: 48%;                
+    text-align: center;
+}
+.cadastro-container {
+    gap: 30px;
+}
+
+.box-bege {
+    padding: 24px;
+}
+.box-bege, 
+.lista-coluna-menor,
+.lista-detalhes-coluna {
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+textarea, input[type="text"] {
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+    border: 1px solid #ccc;
+}
+
+textarea:focus, input[type="text"]:focus {
+    border-color: #6BAD4F;
+    outline: none;
+    box-shadow: 0 0 4px rgba(107,173,79,0.4);
+}
+.atividade-item.selected,
+.lista-item.selected {
+    background-color: #e3f6d9;
+    border: 2px solid #6BAD4F;
+}
+.opcoes-row {
+    background-color: #faf6e8;
+    border: 1px solid #e4d8bb;
+}
+.col-lista-detalhes-wrap .botoes-edicao {
+    justify-content: space-between;
+}
+
+.col-lista-detalhes-wrap .botoes-edicao .botao-base {
+    max-width: 180px;
 }

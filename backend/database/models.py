@@ -3,9 +3,6 @@ from sqlalchemy.orm import relationship
 from .database import Base
 from datetime import datetime
 
-
-
-# tabelas do muitos para muitos
 atividade_lista_associacao = Table(
     "atividade_lista_associacao",
     Base.metadata,
@@ -20,15 +17,13 @@ aluno_lista_associacao = Table(
     Column("lista_id", Integer, ForeignKey("lista_atividades.id"), primary_key=True)
 )
 
-usuario_aluno_associacao = Table(
-    "usuario_aluno_associacao",
+professor_aluno_associacao = Table(
+    "professor_aluno_associacao",
     Base.metadata,
-
-    Column("usuario_id", Integer, ForeignKey("professores.id"), primary_key=True), 
+    Column("professor_id", Integer, ForeignKey("professores.id"), primary_key=True),
     Column("aluno_id", Integer, ForeignKey("alunos.id"), primary_key=True)
 )
 
-# tabelas
 class Atividade(Base):
     __tablename__ = "atividades"
 
@@ -55,7 +50,7 @@ class Professor(Base):
 
     alunos = relationship(
         "Aluno",
-        secondary=usuario_aluno_associacao,
+        secondary=professor_aluno_associacao,
         back_populates="professores"
     )
 
@@ -97,7 +92,7 @@ class Aluno(Base):
 
     professores = relationship(
         "Professor", 
-        secondary=usuario_aluno_associacao,
+        secondary=professor_aluno_associacao,
         back_populates="alunos"
     )
 
@@ -108,7 +103,7 @@ class Resultado(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     aluno_id = Column(Integer, ForeignKey("alunos.id"))
-    atividade_id = Column(Integer, ForeignKey("atividades.id"))
+    atividade_id = Column(Integer, ForeignKey("atividades.id", ondelete="CASCADE")) 
     acertou = Column(Boolean, nullable=False)
     resposta_dada = Column(Integer, nullable=True)
     data = Column(DateTime, default=datetime.utcnow)

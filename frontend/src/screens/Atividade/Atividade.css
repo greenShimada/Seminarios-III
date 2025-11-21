@@ -1,0 +1,89 @@
+
+.atividade-container {
+    padding: 2rem;
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.atividade-progress-title {
+    color: #4CAF50;
+}
+
+
+.atividade-box {
+    border: 2px solid #ddd;
+    padding: 30px;
+    border-radius: 10px;
+    margin-top: 20px;
+    background-color: #f9f9f9;
+}
+
+.atividade-frase {
+    font-size: 1.5em;
+    margin-bottom: 30px;
+    font-weight: bold;
+}
+
+
+.atividade-pergunta {
+    color: #3f51b5;
+    margin-bottom: 20px;
+}
+
+
+.opcoes-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+
+.opcao-button {
+    padding: 15px;
+    font-size: 1em;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    background-color: white;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+
+.opcao-button.selected {
+    border: 3px solid #FF9800;
+    background-color: #ffe0b2;
+}
+
+
+.avancar-button {
+    margin-top: 40px;
+    padding: 15px 40px;
+    font-size: 1.3em;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    transition: background-color 0.3s;
+}
+
+
+.avancar-button:not(:disabled) {
+    background-color: #4CAF50;
+    cursor: pointer;
+}
+
+.avancar-button:disabled {
+    background-color: #aaa;
+    cursor: default;
+}
+
+.sair-button {
+    margin-top: 40px;
+    padding: 10px 20px;
+    margin-left: 20px;
+    background-color: #ef5350;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
