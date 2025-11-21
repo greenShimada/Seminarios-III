@@ -71,7 +71,7 @@ const Dashboard = () => {
           ) : (
             <p>Nenhum aluno associado.</p>
           )}
-          <BotaoVerde onClick={() => navigate('/cadastro')}>Painel de alunos</BotaoVerde>
+          <BotaoVerde onClick={() => navigate('/alunos/cadastro')}>Painel de alunos</BotaoVerde>
         </div>
       </div>
     </div>
