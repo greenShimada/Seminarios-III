@@ -32,12 +32,12 @@ const Registro = () => {
         return;
       }
 
-      await api.post('/usuarios/', { nome, senha });
+      await api.post('/professores/', { nome, senha });
       setSuccess('Usuário registrado com sucesso! Redirecionando para login...');
       
       setTimeout(() => {
         navigate('/login');
-      }, 1500); // redireciona após 1,5s
+      }, 1500); 
     } catch (err) {
       console.error(err);
       setError(err.response?.data?.detail || 'Erro ao registrar usuário!');

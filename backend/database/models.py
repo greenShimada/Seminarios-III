@@ -23,7 +23,8 @@ aluno_lista_associacao = Table(
 usuario_aluno_associacao = Table(
     "usuario_aluno_associacao",
     Base.metadata,
-    Column("usuario_id", Integer, ForeignKey("usuarios.id"), primary_key=True),
+
+    Column("usuario_id", Integer, ForeignKey("professores.id"), primary_key=True), 
     Column("aluno_id", Integer, ForeignKey("alunos.id"), primary_key=True)
 )
 
@@ -43,14 +44,30 @@ class Atividade(Base):
         back_populates="atividades"
     )
 
+class Professor(Base): 
+    __tablename__ = "professores" 
+
+    id = Column(Integer, primary_key=True, index=True)
+    nome = Column(String(100), nullable=False)
+    senha_hash = Column(String(255), nullable=False)
+
+    listas_criadas = relationship("ListaAtividades", back_populates="criador")
+
+    alunos = relationship(
+        "Aluno",
+        secondary=usuario_aluno_associacao,
+        back_populates="professores"
+    )
+
 class ListaAtividades(Base):
     __tablename__ = "lista_atividades"
 
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String(255), nullable=False)
-    id_criador = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    
+    id_criador = Column(Integer, ForeignKey("professores.id"), nullable=False)
 
-    criador = relationship("Usuario", back_populates="listas_criadas")
+    criador = relationship("Professor", back_populates="listas_criadas")
 
     atividades = relationship(
         "Atividade",
@@ -62,21 +79,6 @@ class ListaAtividades(Base):
         "Aluno",
         secondary=aluno_lista_associacao,
         back_populates="listas"
-    )
-
-class Usuario(Base):
-    __tablename__ = "usuarios"
-
-    id = Column(Integer, primary_key=True, index=True)
-    nome = Column(String(100), nullable=False)
-    senha_hash = Column(String(255), nullable=False)
-
-    listas_criadas = relationship("ListaAtividades", back_populates="criador")
-
-    alunos = relationship(
-        "Aluno",
-        secondary=usuario_aluno_associacao,
-        back_populates="usuarios"
     )
 
 class Aluno(Base):
@@ -93,8 +95,8 @@ class Aluno(Base):
         back_populates="alunos"
     )
 
-    usuarios = relationship(
-        "Usuario",
+    professores = relationship(
+        "Professor", 
         secondary=usuario_aluno_associacao,
         back_populates="alunos"
     )
