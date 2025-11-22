@@ -12,18 +12,21 @@ app = FastAPI(
 )
 
 origins = [
+    "http://0.0.0.0:80",
+    "http://localhost:80",
     "http://localhost",
-    "http://localhost:5173",
-    "http://localhost:3306"
+    "http://localhost/"
 ]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],  
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
 
 Base.metadata.create_all(bind=engine)
 
